@@ -15,16 +15,19 @@
 package cpus
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"iter"
+	"os"
 	"slices"
 	"strings"
 
 	"github.com/thediveo/faf"
 )
 
-// List is a list of CPU [from...to] ranges. CPU numbers are starting from zero.
+// List is a list of CPU [from...to] ranges. (Logical) CPU numbers are starting
+// from zero. Lists are immutable.
 //
 // The behavior of operations on Lists that are not in canonical form is
 // undefined. In the canonical form of a List all its ranges are non-overlapping
@@ -122,6 +125,21 @@ func NewList(text []byte) (List, error) {
 			return nil, errors.New("expected '-' or ','")
 		}
 	}
+}
+
+// ReadList returns a list of logical CPUs read from a file, stripping a
+// trailing newline, if any. If the file cannot be read or its contents are not
+// valid, ReadList returns an error instead.
+func ReadList(path string) (List, error) {
+	contents, err := os.ReadFile(path)
+	if err != nil {
+		return List{}, err
+	}
+	cpus, err := NewList(bytes.TrimSuffix(contents, []byte{'\n'}))
+	if err != nil {
+		return List{}, err
+	}
+	return cpus, nil
 }
 
 // Contains reports whether cpu is in this CPU list.
@@ -231,26 +249,178 @@ func (l List) Overlap(another List) List {
 	return overlaps
 }
 
-// Remove the lowest CPU from the specified List, returning the CPU number
-// together with a new List of remaining CPUs.
+// Add returns a copy of this List with cpu added; if the cpu is already in the
+// List, then this List is returned.
+func (l List) Add(cpu uint) List {
+	// Find the insertion point where the CPU number should be inserted, unless
+	// it is already covered.
+	idx, ok := slices.BinarySearchFunc(l, cpu, locateRange)
+	if ok {
+		return l
+	}
+	// Determine any merging that might be necessary; ensure not to underflow
+	// CPU numbers.
+	mergePrev := idx > 0 && l[idx-1][1]+1 == cpu
+	mergeNext := idx < len(l) && cpu+1 == l[idx][0]
+	switch {
+	case mergePrev && mergeNext:
+		return slices.Replace(slices.Clone(l), idx-1, idx+1,
+			[2]uint{l[idx-1][0], l[idx][1]})
+	case mergePrev:
+		list := slices.Clone(l)
+		list[idx-1][1] = cpu
+		return list
+	case mergeNext:
+		list := slices.Clone(l)
+		list[idx][0] = cpu
+		return list
+	default:
+		return slices.Insert(slices.Clone(l), idx,
+			[2]uint{cpu, cpu})
+	}
+}
+
+// Remove returns a copy of this List with cpu removed; if the cpu isn't in the
+// list, then this List is returned.
+func (l List) Remove(cpu uint) List {
+	// Find the range containing the CPU.
+	idx, ok := slices.BinarySearchFunc(l, cpu, locateRange)
+	if !ok {
+		return l
+	}
+	from, to := l[idx][0], l[idx][1]
+	switch {
+	case from == to:
+		// Remove the entire range.
+		return slices.Delete(slices.Clone(l), idx, idx+1)
+	case cpu == from:
+		// Shrink the range from the beginning.
+		list := slices.Clone(l)
+		list[idx][0]++
+		return list
+	case cpu == to:
+		// Shrink the range from the end.
+		list := slices.Clone(l)
+		list[idx][1]--
+		return list
+	default:
+		// Split the range around the removed CPU.
+		list := slices.Clone(l)
+		list[idx][1] = cpu - 1
+		return slices.Insert(list, idx+1, [2]uint{cpu + 1, to})
+	}
+}
+
+func locateRange(r [2]uint, cpu uint) int {
+	switch {
+	case cpu < r[0]:
+		return 1
+	case cpu > r[1]:
+		return -1
+	default:
+		return 0
+	}
+}
+
+// AddRange returns a copy of this List with the cpu range added; if the cpu
+// range is already in the list, the List is returned.
+func (l List) AddRange(from, to uint) List {
+	if from > to {
+		panic(fmt.Sprintf("invalid range %d-%d", from, to))
+	}
+	// Find the first range that overlaps or is adjacent.
+	idx, _ := slices.BinarySearchFunc(l, from, locateRangeEnd)
+	// Now extend the range to include all overlapping or adjacent ranges as
+	// needed. As usual, make sure not to underflow (unsigned) cpu numbers.
+	endIdx := idx
+	for endIdx < len(l) && l[endIdx][0] <= to+1 {
+		from = min(from, l[endIdx][0])
+		to = max(to, l[endIdx][1])
+		endIdx++
+	}
+	// Finally, replace all merged ranges with the resulting range.
+	return slices.Replace(slices.Clone(l), idx, endIdx, [2]uint{from, to})
+}
+
+func locateRangeEnd(r [2]uint, cpu uint) int {
+	if r[1]+1 < cpu {
+		return -1
+	}
+	if r[1] >= cpu {
+		return 1
+	}
+	return 0
+}
+
+// RemoveRange returns a copy of this List with the cpu range removed.
+func (l List) RemoveRange(from, to uint) List {
+	if from > to {
+		panic(fmt.Sprintf("invalid range %d-%d", from, to))
+	}
+	// Find the first range that overlaps the range being removed.
+	idx, _ := slices.BinarySearchFunc(l, from, locateFirstOverlappingRange)
+	// Find the first range that starts after the removal range.
+	endIdx := idx
+	for endIdx < len(l) && l[endIdx][0] <= to {
+		endIdx++
+	}
+	if idx == endIdx {
+		return l
+	}
+
+	// Collect any surviving fragments of the affected ranges; there can be at
+	// most two of these fragments.
+	remaining := make(List, 0, 2)
+	if l[idx][0] < from {
+		remaining = append(remaining, [2]uint{l[idx][0], from - 1})
+	}
+	if l[endIdx-1][1] > to {
+		remaining = append(remaining, [2]uint{to + 1, l[endIdx-1][1]})
+	}
+	// Replace the affected ranges with their surviving fragments.
+	return slices.Replace(slices.Clone(l), idx, endIdx, remaining...)
+}
+
+func locateFirstOverlappingRange(r [2]uint, cpu uint) int {
+	if r[1] < cpu {
+		return -1
+	}
+	return 1
+}
+
+// RemoveLowestOk removes the lowest CPU from the List and returns its CPU
+// number together with a new List containing the remaining CPUs and “ok” true.
+// If the List is empty, then RemoveLowestOk returns “ok” false.
 //
-// The Remove operation is useful to pick individual and available (“online”)
-// CPUs after first getting the List of CPU affinities for a task/process.
-func (l List) Remove() (cpu uint, remaining List) {
+// The RemoveLowest operation is useful to pick individual and available
+// (“online”) CPUs after first getting the List of CPU affinities for a
+// task/process.
+func (l List) RemoveLowestOk() (cpu uint, remaining List, ok bool) {
 	if len(l) == 0 {
-		panic("cannot remove from empty List")
+		return 0, nil, false
 	}
 	lowestRange := l[0]
 	if lowestRange[0] < lowestRange[1] {
 		// There will still be CPUs in the lowest range after we've removed the
 		// CPU at the beginning of the range...
 		cpu = lowestRange[0]
-		return cpu, append(List{[2]uint{cpu + 1, lowestRange[1]}}, l[1:]...)
+		return cpu, append(List{[2]uint{cpu + 1, lowestRange[1]}}, l[1:]...), true
 	}
 	// We've exhausted the lowest range after we've removed the last CPU from
 	// that range, so we return the remaining ranges, throwing away the now
 	// empty lowest range...
-	return lowestRange[0], slices.Clone(l[1:])
+	return lowestRange[0], slices.Clone(l[1:]), true
+}
+
+// MustRemoveLowest removes and returns the lowest CPU from the List together
+// with a new List containing the remaining CPUs. It panics if the List is
+// empty.
+func (l List) MustRemoveLowest() (cpu uint, remaining List) {
+	cpu, remaining, ok := l.RemoveLowestOk()
+	if !ok {
+		panic("MustRemoveLowest: empty CPU List")
+	}
+	return cpu, remaining
 }
 
 // All iterates over all logical CPUs in this list.

@@ -4,7 +4,7 @@ go 1.26.7
 
 require (
 	github.com/onsi/ginkgo/v2 v2.39.1
-	github.com/thediveo/faf v0.2.3
+	github.com/thediveo/faf v0.3.0
 	golang.org/x/sys v0.51.0
 )
 

@@ -47,7 +47,7 @@ var _ = Describe("task/thread CPU affinities", func() {
 		runtime.LockOSThread() // don't unlock, throw away the tainted task
 
 		affs := Successful(Affinity(0))
-		oneonly, _ := affs.List().Remove()
+		oneonly, _ := Allright2R(affs.List().RemoveLowestOk())
 		Expect(Set{}.AddRange(oneonly, oneonly).PinTask(0)).To(Succeed())
 
 		reducedaffs := Successful(Affinity(0)).List()

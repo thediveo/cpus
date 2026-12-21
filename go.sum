@@ -40,8 +40,11 @@ github.com/stretchr/testify v1.8.4 h1:CcVxjf3Q8PM0mHUKJCdn+eZZtm5yQwehR5yeSVQQcU
 github.com/stretchr/testify v1.8.4/go.mod h1:sz/lmYIOXD/1dqDmKjjqLyZ2RngseejIcXlSw2iwfAo=
 github.com/thediveo/faf v0.2.3 h1:5idVQMa+URmlES72D2bNEF12ShcS+0Cmx1x2UFqC7Jk=
 github.com/thediveo/faf v0.2.3/go.mod h1:EaJKBiNEt8H0xccQU6uwkNOTteH1iK0XbcYzesZ4u9c=
+github.com/thediveo/faf v0.3.0 h1:tgg1IkvxxjABjrqHu+sdVdckggbVqTXpwijOVcGeO1M=
+github.com/thediveo/faf v0.3.0/go.mod h1:99JAeQhqrbvfpT2sd4dODymYce8GpELdwJgEbyPUXeE=
 github.com/thediveo/fdooze v0.3.2 h1:tBaK/7U1G8wTNwdIe0qH+V7HUJHRsTBtCKnxwH+rF1E=
 github.com/thediveo/fdooze v0.3.2/go.mod h1:Ny0KY0ig+XGYeHdIHz3JelZCtJlnA5fAyOuhiZH1hzY=
+github.com/thediveo/fdooze v0.3.4 h1:wU4Rveqf6O983VFpHREEpj7vLt4CfWeqOA0rWCSTmTc=
 github.com/thediveo/success v1.4.0 h1:EDaiehuh8s+KBqPJm0JesBIUsDfu3aBiB4jsqoc2Nr4=
 github.com/thediveo/success v1.4.0/go.mod h1:jRaV/D9Ud2WcjGNACRLZ1nodxHpgFGv5bDDbajGPleo=
 github.com/tidwall/gjson v1.21.3 h1:bYKfzcNCbYJyQCX44C/UlsyOWjKG4rg9hYh91T7ciyk=
