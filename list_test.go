@@ -15,6 +15,8 @@
 package cpus
 
 import (
+	"slices"
+
 	. "github.com/onsi/ginkgo/v2/dsl/core"
 	. "github.com/onsi/ginkgo/v2/dsl/table"
 	. "github.com/onsi/gomega"
@@ -171,6 +173,40 @@ var _ = Describe("cpu lists", func() {
 		Expect(func() {
 			_, _ = List{}.Remove()
 		}).To(Panic())
+	})
+
+	When("iterating over lists", func() {
+
+		It("yields nothing for nil and empty lists", func() {
+			var l List
+			Expect(slices.Collect(l.All())).To(BeEmpty())
+			Expect(slices.Collect((List{}).All())).To(BeEmpty())
+
+			Expect(slices.Collect(l.AllRanges())).To(BeEmpty())
+			Expect(slices.Collect((List{}).AllRanges())).To(BeEmpty())
+		})
+
+		It("iterates all cpus", func() {
+			const cpus = "1,42-43,666"
+			s := Set{}
+			for cpu := range Successful(NewList([]byte(cpus))).All() {
+				s = s.AddRange(cpu, cpu)
+			}
+			Expect(s.String()).To(Equal(cpus))
+		})
+
+		It("iterates all cpus in ranges", func() {
+			const cpus = "1,42-43,666"
+			s := Set{}
+			count := 0
+			for cpurange := range Successful(NewList([]byte(cpus))).AllRanges() {
+				s = s.AddRange(cpurange[0], cpurange[1])
+				count++
+			}
+			Expect(count).To(Equal(3))
+			Expect(s.String()).To(Equal(cpus))
+		})
+
 	})
 
 })

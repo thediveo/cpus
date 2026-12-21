@@ -17,6 +17,7 @@ package cpus
 import (
 	"errors"
 	"fmt"
+	"iter"
 	"slices"
 	"strings"
 
@@ -250,4 +251,28 @@ func (l List) Remove() (cpu uint, remaining List) {
 	// that range, so we return the remaining ranges, throwing away the now
 	// empty lowest range...
 	return lowestRange[0], slices.Clone(l[1:])
+}
+
+// All iterates over all logical CPUs in this list.
+func (l List) All() iter.Seq[uint] {
+	return func(yield func(uint) bool) {
+		for _, r := range l {
+			for cpu := r[0]; cpu <= r[1]; cpu++ {
+				if !yield(cpu) {
+					return
+				}
+			}
+		}
+	}
+}
+
+// AllRanges iterates over all logical CPU ranges in this list.
+func (l List) AllRanges() iter.Seq[[2]uint] {
+	return func(yield func([2]uint) bool) {
+		for _, r := range l {
+			if !yield(r) {
+				return
+			}
+		}
+	}
 }
