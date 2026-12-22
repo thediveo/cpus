@@ -58,6 +58,10 @@ var _ = Describe("cpu siblings", func() {
 				siblists("1,3,5", "2,4")),
 		)
 
+		It("returns cpus even if not siblings", func() {
+			Expect(ThreadSiblings()).NotTo(BeEmpty())
+		})
+
 	})
 
 })

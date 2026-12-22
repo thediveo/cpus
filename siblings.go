@@ -60,7 +60,7 @@ func threadSiblings(sysfsroot string) SiblingLists {
 		if !ok {
 			continue
 		}
-		sibs, err := NewList(buffer)
+		sibs, err := NewList(bytes.TrimSuffix(buffer, []byte("\n")))
 		if err != nil || len(sibs) == 0 {
 			continue
 		}

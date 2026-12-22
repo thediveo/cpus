@@ -6,6 +6,6 @@ import "fmt"
 func ExampleThreadSiblings() {
 	siblings := ThreadSiblings()
 	online := Online()
-	fmt.Println(siblings.Restrict(online))
+	println(fmt.Sprintf("%v", siblings.Restrict(online)))
 	// Output:
 }

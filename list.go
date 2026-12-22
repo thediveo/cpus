@@ -135,7 +135,7 @@ func ReadList(path string) (List, error) {
 	if err != nil {
 		return List{}, err
 	}
-	cpus, err := NewList(bytes.TrimSuffix(contents, []byte{'\n'}))
+	cpus, err := NewList(bytes.TrimSuffix(contents, []byte("\n")))
 	if err != nil {
 		return List{}, err
 	}
