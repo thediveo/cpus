@@ -5,9 +5,9 @@
 		}
 	],
 	"settings": {
-		"go.lintTool": "golangci-lint-v2",
+		"go.lintTool": "golangci-lint",
 		"go.alternateTools": {
-			"customFormatter": "golangci-lint-v2"
+			"customFormatter": "golangci-lint"
 		},
 		"go.formatTool": "custom",
 		"go.formatFlags": [
@@ -31,7 +31,5 @@
 		"markdown.styles": [
 			"./.vscode/markdown-preview.css"
 		],
-		"statsBar.memoUsage.format": "$(chip) ${used}/${total} ${unit}, ${percent}%",
-		"statsBar.location": "Right",
 	},
 }

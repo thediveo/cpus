@@ -20,8 +20,8 @@ func ExampleList_Remove() {
 	if err != nil {
 		panic(err)
 	}
-	acpu, avail := availset.List().Remove()
-	anothercpu, _ := avail.Remove()
+	acpu, avail, _ := availset.List().RemoveLowestOk()
+	anothercpu, _, _ := avail.RemoveLowestOk()
 	println(acpu, anothercpu)
 	// Output:
 }
